@@ -449,7 +449,19 @@ function renderIndonesiaGlassMap(data) {
     `;
 
     // Easy clickable subtle marker for tiny/archipelago provinces (Jakarta, DIY, Bali, Kepri, etc.)
-    if (tinyProvs.has(pName) && !isAct && !dimmed) {
+    if (pName === "DKI Jakarta" && !isAct) {
+      // A labelled marker keeps Jakarta visible at national-map scale.
+      const labelX = shape.cx + 30, labelY = shape.cy + 30;
+      markersSvg += `
+        <g class="prov-poly" data-prov="${pName}" style="cursor:pointer" opacity="${dimmed ? 0.45 : 1}">
+          <path d="M${shape.cx},${shape.cy} L${labelX},${labelY + 12}" fill="none" stroke="${col}" stroke-width="2"/>
+          <circle cx="${shape.cx}" cy="${shape.cy}" r="11" fill="${col}" fill-opacity="0.22"/>
+          <circle cx="${shape.cx}" cy="${shape.cy}" r="7" fill="${col}" stroke="#ffffff" stroke-width="2"/>
+          <rect x="${labelX}" y="${labelY}" width="130" height="24" rx="12" fill="${c.dark ? '#172334' : '#ffffff'}" stroke="${col}" stroke-width="1.5"/>
+          <circle cx="${labelX + 12}" cy="${labelY + 12}" r="4" fill="${col}"/>
+          <text x="${labelX + 22}" y="${labelY + 16}" fill="${c.text}" font-size="11" font-weight="600">DKI Jakarta · C${rec.cluster}</text>
+        </g>`;
+    } else if (tinyProvs.has(pName) && !isAct && !dimmed) {
       markersSvg += `
         <circle class="prov-poly" data-prov="${pName}" cx="${shape.cx}" cy="${shape.cy}" r="3.4"
           fill="${col}" stroke="#ffffff" stroke-width="0.9" opacity="0.9"/>
@@ -468,7 +480,7 @@ function renderIndonesiaGlassMap(data) {
             <animate attributeName="r" from="4" to="19" dur="1.9s" repeatCount="indefinite"/>
             <animate attributeName="opacity" from="0.95" to="0" dur="1.9s" repeatCount="indefinite"/>
           </circle>
-          <circle cx="${shape.cx}" cy="${shape.cy}" r="5.5" fill="${col}" stroke="#ffffff" stroke-width="1.3"/>
+          <circle cx="${shape.cx}" cy="${shape.cy}" r="${pName === 'DKI Jakarta' ? 9 : 5.5}" fill="${col}" stroke="#ffffff" stroke-width="2"/>
           <rect x="${lx - pillW / 2}" y="${ly - 14}" width="${pillW}" height="20" rx="10"
             fill="${c.dark ? "rgba(12,20,34,0.88)" : "rgba(255,255,255,0.92)"}"
             stroke="${c.accent}" stroke-width="1"/>
