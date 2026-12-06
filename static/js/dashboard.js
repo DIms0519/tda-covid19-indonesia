@@ -241,15 +241,29 @@ async function loadDashboard() {
   renderAll();
 }
 
+let provinceRequest = 0;
 async function selectProvince(provName, redraw = true) {
+  const requestId = ++provinceRequest;
+  const query = new URLSearchParams({name: provName, window: STATE.window, mode: STATE.mode});
+  let json;
+  try {
+    const res = await fetch(`/api/province?${query}`);
+    json = await res.json();
+    if (!res.ok || json.status !== "ok") throw new Error(json.message || "Data provinsi gagal dimuat.");
+  } catch (error) {
+    if (requestId !== provinceRequest) return;
+    const status = document.getElementById("normalizationStatus");
+    status.hidden = false;
+    status.textContent = `Gagal memuat ${provName}: ${error.message}. Silakan pilih kembali.`;
+    return;
+  }
+  if (requestId !== provinceRequest || json.mode !== STATE.mode || json.window !== STATE.window) return;
+  document.getElementById("normalizationStatus").hidden = true;
   STATE.prov = provName;
   const dd = document.getElementById("provDropdown");
   if (dd && dd.value !== provName) dd.value = provName;
   document.querySelectorAll(".lbl-prov").forEach((el) => (el.textContent = provName));
 
-  const res = await fetch(`/api/province/${encodeURIComponent(provName)}?window=${STATE.window}&mode=${STATE.mode}`);
-  const json = await res.json();
-  if (STATE.prov !== provName || json.status !== "ok" || json.mode !== STATE.mode || json.window !== STATE.window) return;
   STATE.detail = json;
   const slider = document.getElementById("ripsSlider");
   slider.max = Math.max(...json.tda.h0_diagram.map(pair => pair[1]), ...json.tda.h1_diagram.map(pair => pair[1]), 0.01);
@@ -454,7 +468,7 @@ function renderIndonesiaGlassMap(data) {
             <animate attributeName="r" from="4" to="19" dur="1.9s" repeatCount="indefinite"/>
             <animate attributeName="opacity" from="0.95" to="0" dur="1.9s" repeatCount="indefinite"/>
           </circle>
-          <circle cx="${shape.cx}" cy="${shape.cy}" r="3.6" fill="#ffffff" stroke="${c.accent}" stroke-width="1.6"/>
+          <circle cx="${shape.cx}" cy="${shape.cy}" r="5.5" fill="${col}" stroke="#ffffff" stroke-width="1.3"/>
           <rect x="${lx - pillW / 2}" y="${ly - 14}" width="${pillW}" height="20" rx="10"
             fill="${c.dark ? "rgba(12,20,34,0.88)" : "rgba(255,255,255,0.92)"}"
             stroke="${c.accent}" stroke-width="1"/>
@@ -650,7 +664,8 @@ function renderMistyMountainWaves(data) {
 /* ==========================================================================
    MEDIA-PLAYER ARTWORK LIVE ORBIT ANIMATION LOOP (60 FPS)
    ========================================================================== */
-function animateLoop() {
+let lastRipsFrame = 0;
+function animateLoop(timestamp = 0) {
   if (STATE.view === "overview" && STATE.detail) {
     const canvas = document.getElementById("canvasMiniOrbit");
     if (canvas) {
@@ -760,7 +775,8 @@ function animateLoop() {
     if (STATE.orbitPlaying) STATE.orbitTick += 1.25;
   }
 
-  if (STATE.ripsPlaying && STATE.view === "rips") {
+  if (STATE.ripsPlaying && STATE.view === "rips" && timestamp - lastRipsFrame >= 50) {
+    lastRipsFrame = timestamp;
     const slider = document.getElementById("ripsSlider");
     STATE.eps += Number(slider.step);
     if (STATE.eps > Number(slider.max)) STATE.eps = 0;
@@ -947,10 +963,22 @@ function renderPointCloudView() {
   }
 }
 
+const ripsGeometryCache = new WeakMap();
+function getRipsGeometry(tda) {
+  if (ripsGeometryCache.has(tda)) return ripsGeometryCache.get(tda);
+  const source = tda.landmarks || tda.point_cloud;
+  const count = Math.min(45, source.length);
+  const pts = Array.from({length: count}, (_, i) => source[Math.floor(i * (source.length - 1) / Math.max(1, count - 1))]);
+  const distances = pts.map((p) => pts.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])));
+  const geometry = {pts, distances};
+  ripsGeometryCache.set(tda, geometry);
+  return geometry;
+}
+
 function renderRipsView() {
   if (!STATE.detail) return;
   const tda = STATE.detail.tda;
-  const pts = tda.landmarks || tda.point_cloud.slice(0, 70);
+  const {pts, distances} = getRipsGeometry(tda);
   const eps = STATE.eps;
   const c = themeColors();
 
@@ -994,7 +1022,7 @@ function renderRipsView() {
     const edges = [];
     for (let i = 0; i < m; i++) {
       for (let j = i + 1; j < m; j++) {
-        if (Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) <= eps) {
+        if (distances[i][j] <= eps) {
           adj[i].push(j);
           edges.push([i, j]);
         }
@@ -1008,7 +1036,7 @@ function renderRipsView() {
         const j = ni[a], nj = adj[j];
         for (let b = a + 1; b < ni.length; b++) {
           const k = ni[b];
-          if (nj.includes(k)) {
+          if (distances[j][k] <= eps) {
             ctx.beginPath();
             ctx.moveTo(sx(pts[i][0]), sy(pts[i][1]));
             ctx.lineTo(sx(pts[j][0]), sy(pts[j][1]));

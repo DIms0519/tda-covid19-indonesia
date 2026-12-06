@@ -14,6 +14,7 @@ import json
 import os
 import tempfile
 from threading import Lock
+from urllib.parse import unquote
 from flask import Flask, jsonify, render_template, request, send_file
 
 try:
@@ -133,9 +134,14 @@ def api_dashboard():
     })
 
 
+@app.route("/api/province", methods=["GET"])
 @app.route("/api/province/<path:prov_name>", methods=["GET"])
-def api_province_detail(prov_name):
+def api_province_detail(prov_name=None):
+    prov_name = prov_name or request.args.get("name", "")
     current = engine
+    # Vercel rewrites can leave percent-encoded spaces in Flask's path value.
+    if prov_name not in current.prov_cols:
+        prov_name = unquote(prov_name)
     if prov_name not in current.prov_cols:
         return jsonify(status="error", message="Provinsi tidak ditemukan."), 404
     data = scenario(current)
