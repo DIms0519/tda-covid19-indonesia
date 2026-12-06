@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/colab_cache/
+data/uploads/
+data/tda_cache.json
+requirements-local.txt
