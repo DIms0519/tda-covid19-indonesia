@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TDA COVID-19 Indonesia — Minimal Glassmorphism (Ward)</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=18" />
+</head>
+<body>
+
+  <!-- SCULPTED 3D SILK WAVES & FLOATING SPHERES BACKDROP -->
+  <div class="ambient-backdrop">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <svg class="ambient-waves" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <path d="M-80,280 C320,160 640,460 1520,220 L1520,920 L-80,920 Z" fill="var(--wave-1)" />
+      <path d="M-80,560 C420,410 880,710 1520,480 L1520,920 L-80,920 Z" fill="var(--wave-2)" />
+    </svg>
+  </div>
+
+  <div class="app-container">
+
+    <!-- EDITORIAL HEADER & SQUIRCLE ICON DOCK -->
+    <header class="minimal-header">
+      <div class="editorial-brand">
+        <h1>Topological COVID-19</h1>
+      </div>
+
+      <nav class="squircle-dock" id="navDock">
+        <button class="squircle-btn active" data-view="overview" title="Ringkasan Utama">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span>Overview</span>
+        </button>
+
+        <button class="squircle-btn" data-view="preprocessing" title="Tahap 1: Preprocessing Data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 17c3-6 6-6 9 0s6 6 9 0"/><path d="M3 9c3-4 6-4 9 0s6 4 9 0" stroke-opacity="0.5"/></svg>
+          <span>Preprocessing</span>
+        </button>
+
+        <button class="squircle-btn" data-view="pointcloud" title="Tahap 2: AMI & Takens Point Cloud">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="2"/><circle cx="19" cy="16" r="2"/><circle cx="5" cy="16" r="2"/></svg>
+          <span>Point Cloud</span>
+        </button>
+
+        <button class="squircle-btn" data-view="rips" title="Tahap 3: Simulator Filtrasi Vietoris-Rips">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="13" r="2.5"/></svg>
+          <span>Vietoris-Rips</span>
+        </button>
+
+        <button class="squircle-btn" data-view="clusters" title="Tahap 4 & 5: Klaster Ward & Tabel 34 Provinsi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Klaster Ward</span>
+        </button>
+
+        <!-- Window MA Toggle Squircle -->
+        <button class="squircle-btn" id="btnToggleMA" title="Ubah Moving Average (15 Hari / 7 Hari)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span id="lblMA">MA-15</span>
+        </button>
+
+        <!-- Download CSV Squircle Icon -->
+        <button class="squircle-btn icon-only" id="btnCsv" title="Unduh Hasil CSV (Ward)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+
+        <!-- Theme Switcher (Light Pearl Glass vs Dark Obsidian Glass) -->
+        <button class="squircle-btn icon-only" id="btnTheme" title="Ganti Mode Light Pearl / Dark Obsidian">
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- SLIM CLUSTER FILTER & SEARCH STRIP -->
+    <div class="utility-bar">
+      <div class="pill-group" id="clusterPills">
+        <button class="pill-item active" data-c="all">All (34)</button>
+      </div>
+
+      <div class="glass-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.35" y2="16.35"/>
+        </svg>
+        <input type="text" id="quickSearchInput" placeholder="Cari provinsi..." />
+        <select id="provDropdown" title="Pilih Provinsi"></select>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW 1: CLEAN 6-CARD MINIMAL GLASS OVERVIEW
+         ==================================================================== -->
+    <section class="view-section active" id="view-overview">
+
+      <!-- ROW 1: TWO SPACIOUS SPLIT HERO CARDS -->
+      <div class="top-showcase-grid">
+
+        <!-- Split Hero 1: Ward Optimal + Circular Ring Gauge -->
+        <article class="glass-panel">
+          <div class="split-hero">
+            <div>
+              <div class="hero-big-row">
+                <span class="hero-big-num">Ward</span>
+              </div>
+              <div class="hero-caption-title">Klaster Ward · Silhouette <strong id="heroSilBig">—</strong></div>
+              <div class="hero-caption-sub" id="heroSubTotal">Memuat perhitungan…</div>
+            </div>
+            <div class="hairline-v"></div>
+            <div class="hero-right-stat" id="ringCardShare" style="cursor:pointer" title="Klik untuk reset filter">
+              <div id="svgRingShare" style="width:78px;height:78px"></div>
+              <div class="lbl" id="lblRingShare" style="margin-top:4px">—</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Split Hero 2: Active Province Focus -->
+        <article class="glass-panel">
+          <div class="split-hero">
+            <div>
+              <div class="hero-big-row">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4">
+                  <path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                </svg>
+                <span class="hero-big-num" id="heroProvTau">—</span>
+              </div>
+              <div class="hero-caption-title" id="heroProvName">Jakarta</div>
+              <div class="hero-caption-sub" id="heroProvPeak">—</div>
+            </div>
+            <div class="hairline-v"></div>
+            <div class="hero-right-stat">
+              <div class="lbl">Cluster</div>
+              <div class="big" id="heroProvCluster">—</div>
+              <div class="lbl" id="heroProvH1">—</div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- ROW 2: WIDE 34-PROVINCE CHOROPLETH MAP + ENLARGED PHASE SPACE ORBIT PLAYER -->
+      <div class="middle-bento-grid">
+
+        <!-- Spatial Choropleth Map of 34 Indonesian Provinces -->
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Peta Klaster Topologi 34 Provinsi Indonesia</div>
+            </div>
+            <span class="soft-badge" id="mapStatusBadge">34 Provinsi</span>
+          </div>
+          <div class="stage stage-map" id="mapStage"></div>
+        </article>
+
+        <!-- Phase Space Orbit Player -->
+        <article class="glass-panel">
+          <div class="panel-header" style="margin-bottom:12px">
+            <div>
+              <div class="panel-title">Phase Space Orbit Player</div>
+            </div>
+            <span class="soft-badge" id="orbitDateBadge">2020–2023</span>
+          </div>
+
+          <div class="player-card-body">
+            <div class="player-Artwork">
+              <canvas id="canvasMiniOrbit"></canvas>
+            </div>
+            <div class="player-meta-row">
+              <div>
+                <div style="font-size:1.02rem;font-weight:500;color:var(--text-primary)" id="playerProvTitle">Jakarta</div>
+                <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:2px" id="playerProvSub">—</div>
+              </div>
+
+              <div class="player-controls">
+                <button class="ctrl-icon-btn" id="btnPrevProv" title="Provinsi Sebelumnya">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+                </button>
+                <button class="ctrl-icon-btn" id="btnPlayPauseOrbit" title="Jeda / Putar Orbit">
+                  <svg id="iconPauseOrbit" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button class="ctrl-icon-btn" id="btnNextProv" title="Provinsi Berikutnya">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- ROW 3: WAVE TRAJECTORY + CLEAN MULTI-TAB INSIGHT / K-EVAL / LIST CARD -->
+      <div class="bottom-bento-grid">
+
+        <!-- Calm Layered Mountain Wave Trajectory -->
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Tren kasus per provinsi dan klaster</div>
+            </div>
+            <button class="soft-badge" id="btnWaveToggle" style="cursor:pointer">Mode: Klaster Ward</button>
+          </div>
+          <div class="stage stage-wave">
+            <canvas id="canvasWaveMountain"></canvas>
+          </div>
+        </article>
+
+        <!-- Clean Unified Card: Elbow & Silhouette | Wawasan | Daftar Provinsi -->
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title" id="unifiedCardTitle">Evaluasi DBI &amp; Silhouette</div>
+            </div>
+            <div class="mini-card-tabs" id="overviewSubTabs">
+              <button class="mini-card-tab active" data-sub="keval">DBI &amp; Silhouette</button>
+              <button class="mini-card-tab" data-sub="quote">Wawasan</button>
+              <button class="mini-card-tab" data-sub="list">Daftar (<span id="listCountChip">34</span>)</button>
+            </div>
+          </div>
+
+          <!-- Sub-pane 1: Optimal K Validation (Elbow WCSS & Silhouette K=2..7) -->
+          <div class="subcard-pane active" id="subpane-keval">
+            <div class="stage stage-sub">
+              <canvas id="canvasKEval"></canvas>
+            </div>
+          </div>
+
+          <!-- Sub-pane 2: Editorial Quote Insight -->
+          <div class="subcard-pane" id="subpane-quote" style="padding:6px 4px">
+            <div class="quote-mark">“</div>
+            <p class="quote-text" id="editorialQuoteText">
+              Memuat hasil klaster…
+            </p>
+            <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:10px" id="editorialQuoteFooter">—</div>
+            <div class="quote-line"></div>
+          </div>
+
+          <!-- Sub-pane 3: Clean Province Persistence List -->
+          <div class="subcard-pane" id="subpane-list" style="justify-content:flex-start">
+            <ul class="clean-list" id="cleanProvList" style="max-height:225px"></ul>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2: TAHAP 1 — PREPROCESSING (CLEANED RAW vs MIN-MAX MA-7 & MA-15)
+         ==================================================================== -->
+    <section class="view-section" id="view-preprocessing">
+      <div class="two-col-grid">
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Data Kasus Harian Asli — <span class="lbl-prov">Jakarta</span></div>
+            </div>
+            <span class="soft-badge" id="prepPeakTag">Puncak: --</span>
+          </div>
+          <div class="stage stage-prep">
+            <canvas id="canvasPrepRaw"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Moving average terpusat (7 &amp; 15 Hari)</div>
+            </div>
+            <span class="soft-badge">MA terpusat</span>
+          </div>
+          <div class="stage stage-prep">
+            <canvas id="canvasPrepSmooth"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: TAHAP 2 — POINT CLOUD RECONSTRUCTION (AMI & TAKENS 2D)
+         ==================================================================== -->
+    <section class="view-section" id="view-pointcloud">
+      <div class="two-col-grid">
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Kurva Average Mutual Information (AMI) — <span class="lbl-prov">Jakarta</span></div>
+            </div>
+            <span class="soft-badge" id="amiTauTag">τ = -- hari</span>
+          </div>
+          <div class="stage stage-ami">
+            <canvas id="canvasAmiCurve"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Takens' Delay Embedding 2D — <span class="lbl-prov">Jakarta</span></div>
+            </div>
+            <span class="soft-badge">m = 2</span>
+          </div>
+          <div class="stage stage-takens">
+            <canvas id="canvasTakens2D"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 4: TAHAP 3 — VIETORIS-RIPS FILTRATION & PERSISTENT HOMOLOGY
+         ==================================================================== -->
+    <section class="view-section" id="view-rips">
+      <article class="glass-panel scrubber-bar">
+        <button class="squircle-btn" id="btnPlayFiltration">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>
+          <span id="lblPlayFiltration">Play Filtrasi</span>
+        </button>
+
+        <div class="scrubber-slider-wrap">
+          <span style="font-size:0.82rem;color:var(--text-secondary)">Skala Filtrasi ε</span>
+          <input type="range" class="minimal-range" id="ripsSlider" min="0" max="0.55" step="0.005" value="0.14" />
+          <span class="soft-badge" id="ripsEpsBadge">ε = 0.140</span>
+        </div>
+
+        <span class="soft-badge">β₀ (Komponen): <strong id="betti0Val" style="color:var(--text-primary)">--</strong></span>
+        <span class="soft-badge">β₁ (Siklus Loop): <strong id="betti1Val" style="color:var(--accent)">--</strong></span>
+      </article>
+
+      <div class="two-col-grid">
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Kompleks Simplisial Vietoris-Rips — <span class="lbl-prov">Jakarta</span></div>
+            </div>
+            <span class="soft-badge">Sampel visual hingga 150 titik</span>
+          </div>
+          <div class="stage stage-rips">
+            <canvas id="canvasRipsSim"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Persistence Diagram &amp; Barcode Sinkron</div>
+            </div>
+            <span class="soft-badge">H₀ &amp; H₁</span>
+          </div>
+          <div class="stage stage-rips">
+            <canvas id="canvasRipsBarcode"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: TAHAP 4 & 5 — KLASTER Ward, ELBOW, SILHOUETTE, PCA 2D, & TABEL
+         ==================================================================== -->
+    <section class="view-section" id="view-clusters">
+      <article class="glass-panel" id="normalizationEvaluation" style="margin-bottom:24px">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Pemilihan K pada data normalisasi</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="evaluation-table">
+            <thead>
+              <tr><th rowspan="2" scope="col">K</th><th colspan="2" scope="colgroup">Normalisasi MA-7</th><th colspan="2" scope="colgroup">Normalisasi MA-15</th></tr>
+              <tr><th scope="col">Silhouette</th><th scope="col">DBI</th><th scope="col">Silhouette</th><th scope="col">DBI</th></tr>
+            </thead>
+            <tbody id="normalizationEvaluationRows"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="three-col-grid" id="clusterCardsRow"></div>
+
+      <!-- Dedicated Elbow Method & Silhouette Score Charts -->
+      <div class="two-col-grid">
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Davies–Bouldin Index (DBI)</div>
+            </div>
+            <span class="soft-badge" id="elbowBadge">—</span>
+          </div>
+          <div class="stage stage-eval">
+            <canvas id="canvasElbow"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Metode Silhouette Score</div>
+            </div>
+            <span class="soft-badge" id="silBadge">—</span>
+          </div>
+          <div class="stage stage-eval">
+            <canvas id="canvasSilhouette"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <div class="two-col-grid">
+        <article class="glass-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Sebaran Klaster Ward pada Ruang PCA 2D</div>
+            </div>
+            <span class="soft-badge" id="pcaVarLbl">PCA 2D</span>
+          </div>
+          <div class="stage stage-pca">
+            <canvas id="canvasPca2D"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel" style="gap:14px">
+          <div class="panel-header" style="margin-bottom:0">
+            <div>
+              <div class="panel-title">Profil Fitur Topologi per Klaster</div>
+            </div>
+            <span class="soft-badge">Skala Relatif</span>
+          </div>
+          <div class="stage stage-profile">
+            <canvas id="canvasClusterProfile"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <article class="glass-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Tabel Lengkap Fitur Topologi &amp; Hasil Klasterisasi (34 Provinsi)</div>
+          </div>
+          <span class="soft-badge">Klaster Ward</span>
+        </div>
+        <div class="glass-table-wrap">
+          <table class="glass-table" id="provMasterTable">
+            <thead>
+              <tr>
+                <th>Provinsi</th>
+                <th>Wilayah</th>
+                <th>Klaster</th>
+                <th>τ (AMI)</th>
+                <th>H₀ Max Death</th>
+                <th>L1</th>
+                <th>L2</th>
+                <th>H₁ Mean</th>
+                <th>H₁ Total</th>
+                <th>Loops</th>
+                <th>Puncak Harian</th>
+                <th>Total Kasus</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <p class="glass-panel" id="normalizationStatus" role="status" hidden></p>
+
+  </div>
+
+  <div class="glass-tooltip" id="glassTooltip"></div>
+  <script src="/static/js/dashboard.js?v=18"></script>
+</body>
+</html>
