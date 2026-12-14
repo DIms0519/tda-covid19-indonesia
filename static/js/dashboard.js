@@ -37,6 +37,13 @@ const CODE = {
 
 const tipEl = document.getElementById("glassTooltip");
 
+// Matplotlib tab10 and the explicit colors in Topologi_Project_2026.
+const PLOT = {
+  blue: "#1f77b4", orange: "#ff7f0e", green: "#2ca02c", purple: "#9467bd",
+  cyan: "#17becf", ward: "#287C8E", threshold: "#ff0000", tau: "#008000",
+};
+const CLUSTER_COLORS = {1: PLOT.blue, 2: PLOT.green, 3: PLOT.purple, 4: PLOT.orange};
+
 function themeColors() {
   const dark = STATE.theme === "dark";
   return {
@@ -46,16 +53,11 @@ function themeColors() {
     muted: dark ? "rgba(148,163,184,0.45)" : "rgba(88,108,133,0.52)",
     grid: dark ? "rgba(255,255,255,0.06)" : "rgba(45,68,96,0.08)",
     accent: dark ? "#5b9bf8" : "#3b6ea8",
-    ringStroke: dark ? "#5b9bf8" : "#ffffff",
+    ringStroke: PLOT.ward,
     ringTrack: dark ? "rgba(255,255,255,0.09)" : "rgba(66,95,128,0.14)",
     islandFill: dark ? "rgba(255,255,255,0.045)" : "rgba(255,255,255,0.46)",
     islandBorder: dark ? "rgba(255,255,255,0.12)" : "rgba(80,108,140,0.22)",
-    clusters: {
-      1: dark ? "#93c5fd" : "#6b9bd2",
-      2: dark ? "#5b9bf8" : "#36649c",
-      4: "#e88960", 5: "#bc89da", 6: "#54bfae",
-      3: dark ? "#f1f5f9" : "#1e3554",
-    },
+    clusters: CLUSTER_COLORS,
   };
 }
 
@@ -550,7 +552,9 @@ function evaluationChart(id, data, metrics) {
   ctx.textAlign = "center";
   ctx.font = "500 10.5px 'Plus Jakarta Sans', sans-serif";
   metrics.forEach((metric, j) => {
-    ctx.fillStyle = ctx.strokeStyle = j ? colors.accent : colors.text;
+    const seriesColor = metric === "dbi" ? PLOT.ward : PLOT.orange;
+    ctx.strokeStyle = seriesColor;
+    ctx.fillStyle = seriesColor;
     ctx.fillText(metric === "dbi" ? "DBI" : "Silhouette", pL + 42 + j * 96, 16);
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -565,7 +569,7 @@ function evaluationChart(id, data, metrics) {
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.strokeStyle = j ? colors.accent : colors.text;
+        ctx.strokeStyle = seriesColor;
         ctx.lineWidth = 2;
       }
       ctx.font = `${opt ? "600" : "400"} 10px 'Plus Jakarta Sans', sans-serif`;
@@ -622,8 +626,8 @@ function renderMistyMountainWaves(data) {
     dates = ts[`dates_ma${STATE.window}`] || ts.dates_ma15;
     const off = Math.max(0, ts.ma7.length - dates.length);
     layers = [
-      { vals: ts.ma7.slice(off / 2, off / 2 + dates.length), col: c.clusters[1], alpha: 0.16 },
-      { vals: ts[`ma${STATE.window}`] || ts.ma15, col: c.accent, alpha: 0.34 },
+      { vals: ts.ma7.slice(off / 2, off / 2 + dates.length), col: PLOT.orange, alpha: 0.16 },
+      { vals: ts[`ma${STATE.window}`] || ts.ma15, col: STATE.window === 7 ? PLOT.orange : PLOT.green, alpha: 0.34 },
     ];
   } else {
     layers = data.clusters.map((cl) => ({
@@ -729,12 +733,12 @@ function animateLoop(timestamp = 0) {
         // Full phase-space trajectory curve (crisp & readable)
         ctx.beginPath();
         pc.forEach((pt, i) => (i === 0 ? ctx.moveTo(sx(pt[0]), sy(pt[1])) : ctx.lineTo(sx(pt[0]), sy(pt[1]))));
-        ctx.strokeStyle = "rgba(255,255,255,0.42)";
+        ctx.strokeStyle = PLOT.blue;
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
         // Point cloud subtle nodes
-        ctx.fillStyle = "rgba(255,255,255,0.38)";
+        ctx.fillStyle = PLOT.blue;
         for (let i = 0; i < pc.length; i += 2) {
           ctx.beginPath();
           ctx.arc(sx(pc[i][0]), sy(pc[i][1]), 1.6, 0, Math.PI * 2);
@@ -829,7 +833,7 @@ function renderPrepView() {
 
     ctx.beginPath();
     ts.raw_cases.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
-    ctx.strokeStyle = c.accent;
+    ctx.strokeStyle = "rgba(31,119,180,0.4)";
     ctx.lineWidth = 1.3;
     ctx.stroke();
   }
@@ -855,20 +859,20 @@ function renderPrepView() {
 
     ctx.beginPath();
     ts.ma7.forEach((v, i) => (i === 0 ? ctx.moveTo(xAtM7(i), yAt(v)) : ctx.lineTo(xAtM7(i), yAt(v))));
-    ctx.strokeStyle = c.muted;
+    ctx.strokeStyle = PLOT.orange;
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
     ctx.beginPath();
     ts.ma15.forEach((v, i) => (i === 0 ? ctx.moveTo(xAtM15(i), yAt(v)) : ctx.lineTo(xAtM15(i), yAt(v))));
-    ctx.strokeStyle = c.accent;
+    ctx.strokeStyle = PLOT.green;
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
     ctx.font = "500 10.5px 'Plus Jakarta Sans', sans-serif";
     ctx.textAlign = "left";
-    ctx.fillStyle = c.muted; ctx.fillText("— MA-7 Hari", pL + 10, 15);
-    ctx.fillStyle = c.accent; ctx.fillText("— MA-15 Hari", pL + 105, 15);
+    ctx.fillStyle = PLOT.orange; ctx.fillText("— MA-7 Hari", pL + 10, 15);
+    ctx.fillStyle = PLOT.green; ctx.fillText("— MA-15 Hari", pL + 105, 15);
   }
 }
 
@@ -902,7 +906,7 @@ function renderPointCloudView() {
     const yTh = yAt(tda.ami_threshold);
     ctx.beginPath();
     ctx.moveTo(pL, yTh); ctx.lineTo(w - pR, yTh);
-    ctx.strokeStyle = c.muted;
+    ctx.strokeStyle = PLOT.threshold;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
 
@@ -914,19 +918,19 @@ function renderPointCloudView() {
     const xT = xAt(tda.tau - 1);
     ctx.beginPath();
     ctx.moveTo(xT, pT); ctx.lineTo(xT, pT + ph);
-    ctx.strokeStyle = c.accent;
+    ctx.strokeStyle = PLOT.tau;
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.beginPath();
     tda.ami.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
-    ctx.strokeStyle = c.text;
+    ctx.strokeStyle = PLOT.blue;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(xT, yAt(tda.ami[tda.tau - 1] || 0), 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = c.accent;
+    ctx.fillStyle = PLOT.tau;
     ctx.fill();
 
     ctx.fillStyle = c.text;
@@ -971,16 +975,22 @@ function drawEmbedding(canvas, tda, c, eps = 0) {
 
   ctx.beginPath();
   pc.forEach((pt, i) => (i === 0 ? ctx.moveTo(sx(pt[0]), sy(pt[1])) : ctx.lineTo(sx(pt[0]), sy(pt[1]))));
-  ctx.strokeStyle = c.accent;
+  ctx.strokeStyle = PLOT.blue;
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.globalAlpha = 1;
 
+  // The notebook shows green, blue and cyan snapshots. Use relative
+  // stages because each province has a different epsilon range.
+  const progress = eps > 0 ? eps / Number(document.getElementById("ripsSlider").max) : 0;
+  let pointColor = PLOT.blue;
+  if (progress > 0 && progress <= 1 / 3) pointColor = PLOT.green;
+  if (progress > 2 / 3) pointColor = PLOT.cyan;
   pc.forEach((pt) => {
     ctx.beginPath();
     ctx.arc(sx(pt[0]), sy(pt[1]), 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = c.text;
+    ctx.fillStyle = pointColor;
     ctx.globalAlpha = 0.72;
     ctx.fill();
   });
@@ -1045,7 +1055,7 @@ function getRipsGeometry(pc) {
 function drawRipsOverlay(ctx, {pts, edges, faces}, eps, sx, sy, pw, ph, range, c) {
   const pixels = pts.map(([x, y]) => [sx(x), sy(y)]);
   const rx = eps * pw / (2 * range), ry = eps * ph / (2 * range);
-  ctx.fillStyle = ctx.strokeStyle = c.dark ? "#ffad75" : "#ce591e";
+  ctx.fillStyle = ctx.strokeStyle = PLOT.cyan;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const [x, y] of pixels) {
@@ -1058,6 +1068,7 @@ function drawRipsOverlay(ctx, {pts, edges, faces}, eps, sx, sy, pw, ph, range, c
   ctx.stroke();
 
   ctx.beginPath();
+  ctx.fillStyle = PLOT.orange;
   for (const {i, j, k, birth} of faces) {
     if (birth > eps) continue;
     ctx.moveTo(...pixels[i]);
@@ -1074,7 +1085,16 @@ function drawRipsOverlay(ctx, {pts, edges, faces}, eps, sx, sy, pw, ph, range, c
     ctx.moveTo(...pixels[i]);
     ctx.lineTo(...pixels[j]);
   }
-  ctx.globalAlpha = 0.62;
+  // Black edges need a light outline against the dark dashboard.
+  if (c.dark) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.55;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 0.8;
+  ctx.globalAlpha = 0.9;
   ctx.stroke();
 }
 
@@ -1114,7 +1134,7 @@ function renderRipsView() {
     ctx.beginPath();
     ctx.moveTo(dx0, dy0 + dSize);
     ctx.lineTo(dx0 + dSize, dy0);
-    ctx.strokeStyle = c.muted;
+    ctx.strokeStyle = c.dark ? c.text : "#000000";
     ctx.setLineDash([4, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -1123,7 +1143,8 @@ function renderRipsView() {
       const alive = b <= eps && eps < d;
       ctx.beginPath();
       ctx.arc(mx(b), my(d), alive ? 4 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = alive ? c.text : c.muted;
+      ctx.fillStyle = PLOT.blue;
+      ctx.globalAlpha = alive ? 1 : 0.36;
       ctx.fill();
     });
 
@@ -1131,10 +1152,12 @@ function renderRipsView() {
       const alive = b <= eps && eps < d;
       ctx.beginPath();
       ctx.arc(mx(b), my(d), alive ? 5.5 : 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = alive ? c.accent : c.sub;
+      ctx.fillStyle = PLOT.orange;
+      ctx.globalAlpha = alive ? 1 : 0.36;
       ctx.fill();
     });
 
+    ctx.globalAlpha = 1;
     // Barcode on right half
     const bx0 = dx0 + dSize + 34;
     const bw = Math.max(110, w - bx0 - 18);
@@ -1158,17 +1181,19 @@ function renderRipsView() {
       ctx.beginPath();
       ctx.moveTo(bx(bar.b), y);
       ctx.lineTo(Math.max(bx(bar.b) + 3, bx(bar.d)), y);
-      ctx.strokeStyle = alive ? (bar.h1 ? c.accent : c.text) : c.grid;
+      ctx.strokeStyle = bar.h1 ? PLOT.orange : PLOT.blue;
+      ctx.globalAlpha = alive ? 1 : 0.26;
       ctx.lineWidth = alive ? 4.5 : 2.5;
       ctx.lineCap = "round";
       ctx.stroke();
     });
 
+    ctx.globalAlpha = 1;
     const sx = bx(eps);
     ctx.beginPath();
     ctx.moveTo(sx, dy0 - 6);
     ctx.lineTo(sx, dy0 + dSize + 6);
-    ctx.strokeStyle = c.accent;
+    ctx.strokeStyle = PLOT.ward;
     ctx.lineWidth = 1.6;
     ctx.stroke();
   }
@@ -1346,7 +1371,7 @@ function renderClustersView(data) {
       ctx.fillStyle = c.clusters[p.cluster];
       ctx.fill();
       if (act) {
-        ctx.strokeStyle = c.accent;
+        ctx.strokeStyle = c.text;
         ctx.lineWidth = 2;
         ctx.stroke();
       }
