@@ -15,7 +15,7 @@ const STATE = {
   orbitPlaying: true,
   orbitTick: 0,
   ripsPlaying: false,
-  eps: 0.14,
+  eps: 0,
   searchQuery: "",
   data: null,
   detail: null,
@@ -936,61 +936,151 @@ function renderPointCloudView() {
   }
 
   const cTak = document.getElementById("canvasTakens2D");
-  if (cTak) {
-    const { ctx, w, h } = initCanvas(cTak, 560, 440);
-    const pc = tda.point_cloud;
-    const pL = 56, pR = 22, pT = 18, pB = 42;
-    const pw = w - pL - pR, ph = h - pT - pB;
-    const maxC = Math.max(...pc.flat(), 0.05) * 1.06;
-    const minC = Math.min(0, ...pc.flat());
-    const sx = (v) => pL + ((v - minC) / (maxC - minC)) * pw;
-    const sy = (v) => pT + ph - ((v - minC) / (maxC - minC)) * ph;
-    const dec = maxC >= 10 ? 0 : 2;
+  if (cTak) drawEmbedding(cTak, tda, c);
+}
 
-    drawAxes(ctx, {
-      pL, pT, pw, ph,
-      xTicks: makeNumericTicks(minC, maxC, 4, sx, dec),
-      yTicks: makeNumericTicks(minC, maxC, 4, sy, dec),
-      xTitle: "x(t)",
-      yTitle: `x(t + ${tda.tau})`,
-      c,
-    });
+// The time trajectory stays identical in both views, even during filtration.
+function drawEmbedding(canvas, tda, c, eps = 0) {
+  const { ctx, w, h } = initCanvas(canvas, 560, 440);
+  const pc = tda.point_cloud;
+  const pL = 56, pR = 22, pT = 18, pB = 42;
+  const pw = w - pL - pR, ph = h - pT - pB;
+  const maxC = Math.max(...pc.flat(), 0.05) * 1.06;
+  const minC = Math.min(0, ...pc.flat());
+  const sx = (v) => pL + ((v - minC) / (maxC - minC)) * pw;
+  const sy = (v) => pT + ph - ((v - minC) / (maxC - minC)) * ph;
+  const dec = maxC >= 10 ? 0 : 2;
 
+  drawAxes(ctx, {
+    pL, pT, pw, ph,
+    xTicks: makeNumericTicks(minC, maxC, 4, sx, dec),
+    yTicks: makeNumericTicks(minC, maxC, 4, sy, dec),
+    xTitle: "x(t)",
+    yTitle: `x(t + ${tda.tau})`,
+    c,
+  });
+
+  if (eps > 0) {
+    ctx.save();
     ctx.beginPath();
-    pc.forEach((pt, i) => (i === 0 ? ctx.moveTo(sx(pt[0]), sy(pt[1])) : ctx.lineTo(sx(pt[0]), sy(pt[1]))));
-    ctx.strokeStyle = c.accent;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    pc.forEach((pt) => {
-      ctx.beginPath();
-      ctx.arc(sx(pt[0]), sy(pt[1]), 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = c.text;
-      ctx.globalAlpha = 0.72;
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    ctx.rect(pL, pT, pw, ph);
+    ctx.clip();
+    drawRipsOverlay(ctx, getRipsGeometry(pc), eps, sx, sy, pw, ph, maxC - minC, c);
+    ctx.restore();
   }
+
+  ctx.beginPath();
+  pc.forEach((pt, i) => (i === 0 ? ctx.moveTo(sx(pt[0]), sy(pt[1])) : ctx.lineTo(sx(pt[0]), sy(pt[1]))));
+  ctx.strokeStyle = c.accent;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  pc.forEach((pt) => {
+    ctx.beginPath();
+    ctx.arc(sx(pt[0]), sy(pt[1]), 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = c.text;
+    ctx.globalAlpha = 0.72;
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
 }
 
 const ripsGeometryCache = new WeakMap();
-function getRipsGeometry(tda) {
-  if (ripsGeometryCache.has(tda)) return ripsGeometryCache.get(tda);
-  const source = tda.landmarks || tda.point_cloud;
-  const count = Math.min(45, source.length);
-  const pts = Array.from({length: count}, (_, i) => source[Math.floor(i * (source.length - 1) / Math.max(1, count - 1))]);
-  const distances = pts.map((p) => pts.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])));
-  const geometry = {pts, distances};
-  ripsGeometryCache.set(tda, geometry);
+function getRipsGeometry(pc) {
+  if (ripsGeometryCache.has(pc)) return ripsGeometryCache.get(pc);
+
+  // Farthest-first selection keeps isolated peaks and loops in the overlay.
+  // Only the overlay is sampled. Persistence and Betti use the original diagrams.
+  const pts = [];
+  const nearest = new Float64Array(pc.length).fill(Infinity);
+  let next = 0;
+  while (next >= 0 && pts.length < Math.min(250, pc.length)) {
+    const p = pc[next];
+    pts.push(p);
+    next = -1;
+    let farthest = 0;
+    for (let i = 0; i < pc.length; i++) {
+      const d2 = (pc[i][0] - p[0]) ** 2 + (pc[i][1] - p[1]) ** 2;
+      nearest[i] = Math.min(nearest[i], d2);
+      if (nearest[i] > farthest) {
+        farthest = nearest[i];
+        next = i;
+      }
+    }
+  }
+
+  // Keep a sparse illustration at each spatial scale. Precompute births
+  // once, including the closing edge of every displayed triangle.
+  const edges = new Map(), faces = [];
+  function edge(i, j) {
+    const key = Math.max(i, j) * pts.length + Math.min(i, j);
+    if (!edges.has(key)) {
+      const birth = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+      edges.set(key, {i, j, birth});
+    }
+    return edges.get(key).birth;
+  }
+  pts.forEach(([x, y], i) => {
+    const neighbors = pts.slice(0, i)
+      .map(([u, v], j) => ({j, d2: (u - x) ** 2 + (v - y) ** 2}))
+      .sort((a, b) => a.d2 - b.d2).slice(0, 4);
+    neighbors.forEach(({j}, n) => {
+      const ij = edge(i, j);
+      for (let a = 0; a < n; a++) {
+        const k = neighbors[a].j;
+        const birth = Math.max(ij, edge(i, k), edge(j, k));
+        // Consistent winding prevents overlapping faces cancelling in a single fill.
+        const cross = (pts[j][0] - x) * (pts[k][1] - y) - (pts[j][1] - y) * (pts[k][0] - x);
+        if (cross !== 0) faces.push({i, j: cross > 0 ? j : k, k: cross > 0 ? k : j, birth});
+      }
+    });
+  });
+  const geometry = {pts, edges: [...edges.values()], faces};
+  ripsGeometryCache.set(pc, geometry);
   return geometry;
+}
+
+function drawRipsOverlay(ctx, {pts, edges, faces}, eps, sx, sy, pw, ph, range, c) {
+  const pixels = pts.map(([x, y]) => [sx(x), sy(y)]);
+  const rx = eps * pw / (2 * range), ry = eps * ph / (2 * range);
+  ctx.fillStyle = ctx.strokeStyle = c.dark ? "#ffad75" : "#ce591e";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const [x, y] of pixels) {
+    ctx.moveTo(x + rx, y);
+    ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+  }
+  ctx.globalAlpha = 0.06;
+  ctx.fill();
+  ctx.globalAlpha = 0.16;
+  ctx.stroke();
+
+  ctx.beginPath();
+  for (const {i, j, k, birth} of faces) {
+    if (birth > eps) continue;
+    ctx.moveTo(...pixels[i]);
+    ctx.lineTo(...pixels[j]);
+    ctx.lineTo(...pixels[k]);
+    ctx.closePath();
+  }
+  ctx.globalAlpha = 0.20;
+  ctx.fill();
+
+  ctx.beginPath();
+  for (const {i, j, birth} of edges) {
+    if (birth > eps) continue;
+    ctx.moveTo(...pixels[i]);
+    ctx.lineTo(...pixels[j]);
+  }
+  ctx.globalAlpha = 0.62;
+  ctx.stroke();
 }
 
 function renderRipsView() {
   if (!STATE.detail) return;
   const tda = STATE.detail.tda;
-  const {pts, distances} = getRipsGeometry(tda);
   const eps = STATE.eps;
   const c = themeColors();
 
@@ -1000,84 +1090,7 @@ function renderRipsView() {
   document.getElementById("betti1Val").textContent = b1;
 
   const cSim = document.getElementById("canvasRipsSim");
-  if (cSim) {
-    const { ctx, w, h } = initCanvas(cSim, 520, 380);
-    const size = Math.min(w - 86, h - 68);
-    const ox = (w - size) / 2 + 12, oy = (h - size) / 2 - 8;
-    const maxC = Math.max(...pts.flat(), 0.08) * 1.08;
-    const minC = Math.min(0, ...pts.flat());
-    const sx = (v) => ox + ((v - minC) / (maxC - minC)) * size;
-    const sy = (v) => oy + size - ((v - minC) / (maxC - minC)) * size;
-    const rPx = ((eps / 2) / (maxC - minC)) * size;
-    const dec = maxC >= 10 ? 0 : 2;
-
-    drawAxes(ctx, {
-      pL: ox, pT: oy, pw: size, ph: size,
-      xTicks: makeNumericTicks(minC, maxC, 3, sx, dec),
-      yTicks: makeNumericTicks(minC, maxC, 3, sy, dec),
-      xTitle: "x(t)",
-      yTitle: `x(t + ${tda.tau})`,
-      c,
-    });
-
-    ctx.fillStyle = c.dark ? "rgba(91,155,248,0.06)" : "rgba(66,120,184,0.07)";
-    ctx.strokeStyle = c.dark ? "rgba(91,155,248,0.14)" : "rgba(66,120,184,0.15)";
-    pts.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(sx(p[0]), sy(p[1]), rPx, 0, Math.PI * 2);
-      ctx.fill();
-      if (rPx > 2) ctx.stroke();
-    });
-
-    const m = pts.length;
-    const adj = Array.from({ length: m }, () => []);
-    const edges = [];
-    for (let i = 0; i < m; i++) {
-      for (let j = i + 1; j < m; j++) {
-        if (distances[i][j] <= eps) {
-          adj[i].push(j);
-          edges.push([i, j]);
-        }
-      }
-    }
-
-    ctx.fillStyle = c.dark ? "rgba(147,197,253,0.13)" : "rgba(66,120,184,0.14)";
-    for (let i = 0; i < m; i++) {
-      const ni = adj[i];
-      for (let a = 0; a < ni.length; a++) {
-        const j = ni[a], nj = adj[j];
-        for (let b = a + 1; b < ni.length; b++) {
-          const k = ni[b];
-          if (distances[j][k] <= eps) {
-            ctx.beginPath();
-            ctx.moveTo(sx(pts[i][0]), sy(pts[i][1]));
-            ctx.lineTo(sx(pts[j][0]), sy(pts[j][1]));
-            ctx.lineTo(sx(pts[k][0]), sy(pts[k][1]));
-            ctx.closePath();
-            ctx.fill();
-          }
-        }
-      }
-    }
-
-    ctx.strokeStyle = c.accent;
-    ctx.lineWidth = 1.1;
-    ctx.globalAlpha = 0.65;
-    edges.forEach(([i, j]) => {
-      ctx.beginPath();
-      ctx.moveTo(sx(pts[i][0]), sy(pts[i][1]));
-      ctx.lineTo(sx(pts[j][0]), sy(pts[j][1]));
-      ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
-
-    pts.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(sx(p[0]), sy(p[1]), 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = c.text;
-      ctx.fill();
-    });
-  }
+  if (cSim) drawEmbedding(cSim, tda, c, eps);
 
   const cBar = document.getElementById("canvasRipsBarcode");
   if (cBar) {

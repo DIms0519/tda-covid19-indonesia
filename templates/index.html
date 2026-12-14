@@ -317,8 +317,8 @@
 
         <div class="scrubber-slider-wrap">
           <span style="font-size:0.82rem;color:var(--text-secondary)">Skala Filtrasi ε</span>
-          <input type="range" class="minimal-range" id="ripsSlider" min="0" max="0.55" step="0.005" value="0.14" />
-          <span class="soft-badge" id="ripsEpsBadge">ε = 0.140</span>
+          <input type="range" class="minimal-range" id="ripsSlider" min="0" max="0.55" step="0.005" value="0" />
+          <span class="soft-badge" id="ripsEpsBadge">ε = 0.000</span>
         </div>
 
         <span class="soft-badge">β₀ (Komponen): <strong id="betti0Val" style="color:var(--text-primary)">--</strong></span>
@@ -330,9 +330,10 @@
           <div class="panel-header">
             <div>
               <div class="panel-title">Kompleks Simplisial Vietoris-Rips — <span class="lbl-prov">Jakarta</span></div>
+              <div class="panel-sub">Garis biru mengikuti urutan waktu. Warna oranye menandai contoh sisi dan segitiga pada skala ε.</div>
             </div>
           </div>
-          <div class="stage stage-rips">
+          <div class="stage stage-takens">
             <canvas id="canvasRipsSim"></canvas>
           </div>
         </article>
@@ -463,6 +464,6 @@
   </div>
 
   <div class="glass-tooltip" id="glassTooltip"></div>
-  <script src="/static/js/dashboard.js?v=20"></script>
+  <script src="/static/js/dashboard.js?v=21"></script>
 </body>
 </html>
