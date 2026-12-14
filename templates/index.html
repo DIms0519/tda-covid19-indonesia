@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TDA COVID-19 Indonesia — Minimal Glassmorphism (Ward)</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=18" />
+  <link rel="stylesheet" href="/static/css/style.css?v=19" />
 </head>
 <body>
 
@@ -356,6 +356,26 @@
          VIEW 5: TAHAP 4 & 5 — KLASTER Ward, ELBOW, SILHOUETTE, PCA 2D, & TABEL
          ==================================================================== -->
     <section class="view-section" id="view-clusters">
+      <article class="glass-panel ward-comparison" aria-labelledby="wardTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="wardTitle" class="panel-title">Dendrogram Hierarki Ward · MA-7 dan MA-15</h2>
+            <p class="panel-sub">Data normalisasi 34 provinsi dari
+              <a href="https://colab.research.google.com/drive/1IDMDFK7ElMyxq0Qbutm9VGvbogFvZGZ0?usp=sharing" target="_blank" rel="noopener">Google Colab</a>.
+              Tinggi cabang menunjukkan jarak Ward saat dua kelompok bergabung.</p>
+          </div>
+          <a class="soft-badge" href="/static/data/ward-colab.png" target="_blank" rel="noopener">Buka ukuran penuh ↗</a>
+        </div>
+        <div class="ward-plots">
+          <div class="ward-plot" tabindex="0" role="group" aria-label="Dendrogram MA-7">
+            <div><img src="/static/data/ward-colab.png" alt="Norm MA7, penggabungan terakhir pada jarak Ward sekitar 13,5." width="1389" height="490" loading="lazy"></div>
+          </div>
+          <div class="ward-plot" tabindex="0" role="group" aria-label="Dendrogram MA-15">
+            <div><img src="/static/data/ward-colab.png" alt="Norm MA15, penggabungan terakhir pada jarak Ward sekitar 12,8." width="1389" height="490" loading="lazy"></div>
+          </div>
+        </div>
+        <p class="panel-sub">Urutan dan tinggi cabang MA-15 di Colab berbeda dari hasil perhitungan dasbor. Tabel dan anggota klaster di bawah mengikuti data dasbor.</p>
+      </article>
       <article class="glass-panel" id="normalizationEvaluation" style="margin-bottom:24px">
         <div class="panel-header">
           <div>

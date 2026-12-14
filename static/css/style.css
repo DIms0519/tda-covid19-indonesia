@@ -1003,6 +1003,18 @@ html, body {
   }
 }
 
+/* Two views of the original paired figure keep the Colab axes and labels intact. */
+.ward-comparison { margin-bottom: 24px; }
+.ward-comparison h2 { margin: 0; }
+.ward-comparison a { color: var(--text-primary); text-underline-offset: 3px; }
+.ward-comparison .panel-sub { line-height: 1.6; }
+.ward-comparison > .panel-sub { margin-top: 12px; }
+.ward-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 14px; }
+.ward-plot { overflow-x: auto; background: white; border-radius: 12px; }
+.ward-plot > div { min-width: 560px; overflow: hidden; }
+.ward-plot img { display: block; width: 200%; max-width: none; height: auto; }
+.ward-plot:last-child img { margin-left: -100%; }
+
 /* Normalization model selection table. */
 .evaluation-table { width:100%; border-collapse:collapse; margin:12px 0; text-align:right; font-size:0.83rem; }
 .evaluation-table caption { text-align:left; color:var(--text-secondary); margin-bottom:12px; font-size:0.78rem; }
