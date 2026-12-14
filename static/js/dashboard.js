@@ -42,7 +42,7 @@ const PLOT = {
   blue: "#1f77b4", orange: "#ff7f0e", green: "#2ca02c", purple: "#9467bd",
   cyan: "#17becf", ward: "#287C8E", threshold: "#ff0000", tau: "#008000",
 };
-const CLUSTER_COLORS = {1: PLOT.blue, 2: PLOT.green, 3: PLOT.purple, 4: PLOT.orange};
+const CLUSTER_COLORS = {1: PLOT.blue, 2: PLOT.green, 3: PLOT.orange, 4: PLOT.purple};
 
 function themeColors() {
   const dark = STATE.theme === "dark";
@@ -202,11 +202,15 @@ async function loadNormalizationEvaluation() {
     })).join("");
     return `<tr><th scope="row">${row.k}</th>${cells}</tr>`;
   }).join("");
+  renderWardTrees(data.ward_features);
 }
 
 async function loadDashboard() {
   document.getElementById("lblMA").textContent = `MA-${STATE.window}`;
-  loadNormalizationEvaluation().catch((error) => console.error(error));
+  loadNormalizationEvaluation().catch((error) => {
+    document.getElementById("wardPlots").textContent = "Dendrogram gagal dimuat.";
+    console.error(error);
+  });
   const [dashRes, mapRes] = await Promise.all([
     fetch(`/api/dashboard?window=${STATE.window}&mode=${STATE.mode}`),
     STATE.mapGeo ? Promise.resolve(null) : fetch("/static/data/indonesia_svg_paths.json"),

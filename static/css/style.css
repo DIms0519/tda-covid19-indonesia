@@ -1003,7 +1003,7 @@ html, body {
   }
 }
 
-/* Two views of the original paired figure keep the Colab axes and labels intact. */
+/* Responsive Ward trees */
 .ward-comparison { margin-bottom: 24px; }
 .ward-comparison h2 { margin: 0; }
 .ward-comparison a { color: var(--text-primary); text-underline-offset: 3px; }
@@ -1011,9 +1011,13 @@ html, body {
 .ward-comparison > .panel-sub { margin-top: 12px; }
 .ward-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 14px; }
 .ward-plot { overflow-x: auto; background: white; border-radius: 12px; }
-.ward-plot > div { min-width: 560px; overflow: hidden; }
-.ward-plot img { display: block; width: 200%; max-width: none; height: auto; }
-.ward-plot:last-child img { margin-left: -100%; }
+.ward-plot svg { display: block; width: 100%; min-width: 560px; }
+.ward-plot path:hover { stroke-width: 4; cursor: help; }
+#wardDialog { width: min(96vw, 1150px); max-height: 94vh; margin: auto; background: white; border: 0; border-radius: 16px; padding: 12px; }
+#wardDialog::backdrop { background: #061224aa; }
+#wardDialog form { display: flex; justify-content: flex-end; position: sticky; top: 0; }
+#wardDialog button { color: #172334; background: #edf4f8; }
+#wardDialog .ward-plots { grid-template-columns: 1fr; }
 
 /* Normalization model selection table. */
 .evaluation-table { width:100%; border-collapse:collapse; margin:12px 0; text-align:right; font-size:0.83rem; }

@@ -103,20 +103,17 @@ def index():
 @app.route("/api/evaluation", methods=["GET"])
 def api_evaluation():
     current = engine
-    if isinstance(current, BundleEngine):
-        return jsonify(current.bundle["evaluation"])
     selected_k = {str(window): SCENARIOS["norm", window] for window in (7, 15)}
-    if current.population_source != "Populasi_Wide":
-        with open(os.path.join(BASE_DIR, "data", "colab_normalization_evaluation.json"), encoding="utf8") as file:
-            reference = json.load(file)
-        return jsonify(status="ok", source="colab", selected_k=selected_k, **reference)
     results = {window: current.result("norm", window) for window in (7, 15)}
     by_k = {window: {row["k"]: row for row in result["k_evaluation"]}
             for window, result in results.items()}
     rows = [{"k": k, **{f"ma{window}_{metric}": by_k[window][k][metric]
                         for window in (7, 15) for metric in ("silhouette", "dbi")}}
             for k in by_k[7]]
-    return jsonify(status="ok", source="dataset", selected_k=selected_k, rows=rows)
+    features = {window: [[p["province"], *[p[c] for c in result["meta"]["cluster_features_used"]]]
+                         for p in result["provinces"]] for window, result in results.items()}
+    return jsonify(status="ok", source="dataset", selected_k=selected_k, rows=rows,
+                   ward_features=features)
 
 
 @app.route("/api/dashboard", methods=["GET"])
